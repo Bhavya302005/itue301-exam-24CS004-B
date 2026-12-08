@@ -1,0 +1,13 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import AppointmentCard from '../components/AppointmentCard';
+import { api } from '../services/api';
+export default function MyAppointmentsPage() {
+  const { token, logout } = useAuth(); const navigate = useNavigate();
+  const [appointments, setAppointments] = useState([]); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [status, setStatus] = useState('All'); const [type, setType] = useState('All');
+  useEffect(() => { let active = true; api('/appointments/my', { token }).then(data => { if (active) setAppointments(data.appointments); }).catch(err => { if (!active) return; if (err.status === 401) { logout(); navigate('/'); } else setError('Unable to load your appointments. Please try again.'); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [token]);
+  async function cancel(appointmentNo) { const item = appointments.find(a => a.appointmentNo === appointmentNo); if (!item) return; setError(''); try { const data = await api(`/appointments/${item._id}/cancel`, { method: 'PATCH', token }); setAppointments(items => items.map(a => a._id === item._id ? data.appointment : a)); } catch (err) { if (err.status === 401) { logout(); navigate('/'); } else setError(err.message); } }
+  const filtered = appointments.filter(a => (status === 'All' || a.status === status) && (type === 'All' || a.visitType === type));
+  return <main className="page"><div className="page-heading"><span className="eyebrow">YOUR VISITS</span><h1>My appointments.</h1><p>Your upcoming and past visits in one place.</p></div><div className="filter-row"><label>Status<select value={status} onChange={e => setStatus(e.target.value)}>{['All','booked','checked-in','in-consultation','completed','cancelled'].map(s => <option key={s}>{s}</option>)}</select></label><label>Visit type<select value={type} onChange={e => setType(e.target.value)}>{['All','in-person','video'].map(s => <option key={s}>{s}</option>)}</select></label></div>{loading ? <p className="state">Loading appointments…</p> : error === 'Unable to load your appointments. Please try again.' ? <p className="message error" role="alert">{error}</p> : <>{error && <p className="message error" role="alert">{error}</p>}{filtered.length ? <div className="card-list">{filtered.map(a => <AppointmentCard key={a._id} appointmentNo={a.appointmentNo} doctorName={a.doctorId?.name || 'Doctor'} date={a.date} timeSlot={a.timeSlot} visitType={a.visitType} status={a.status} fee={a.fee} onCancel={cancel} />)}</div> : <div className="empty-state">No appointments match these filters.</div>}</>}</main>;
+}

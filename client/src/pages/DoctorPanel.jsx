@@ -1,0 +1,1 @@
+export default function DoctorPanel() { return <main className="page"><div className="page-heading"><span className="eyebrow">DOCTOR TOOLS</span><h1>Doctor panel.</h1><p>Status updates will be available here.</p></div><section className="panel"><h2>Visit workflow</h2><p>Booked → Checked-in → In consultation → Completed</p></section></main>; }
